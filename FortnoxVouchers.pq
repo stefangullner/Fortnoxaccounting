@@ -25,21 +25,32 @@ let
     // -------------------------------------------------------------------------
     // Steg 1 – Hämta access token via refresh token (OAuth 2.0)
     // -------------------------------------------------------------------------
-    BasicCredentials = Binary.ToText(
-        Text.ToBinary(CLIENT_ID & ":" & CLIENT_SECRET),
-        BinaryEncoding.Base64
+    // OBS: Text.Replace tar bort eventuella radbrytningar som base64-kodningen
+    // kan lägga in – Fortnox returnerar annars 400 Bad Request.
+    BasicCredentials = Text.Replace(
+        Text.Replace(
+            Binary.ToText(
+                Text.ToBinary(CLIENT_ID & ":" & CLIENT_SECRET, TextEncoding.Ascii),
+                BinaryEncoding.Base64
+            ),
+            "#(lf)", ""
+        ),
+        "#(cr)", ""
+    ),
+
+    TokenBody = Text.ToBinary(
+        "grant_type=refresh_token&refresh_token=" & Uri.EscapeDataString(REFRESH_TOKEN),
+        TextEncoding.Ascii
     ),
 
     TokenResponse = Web.Contents(
         TOKEN_URL,
         [
             Headers = [
-                #"Authorization"  = "Basic " & BasicCredentials,
-                #"Content-Type"   = "application/x-www-form-urlencoded"
+                #"Authorization" = "Basic " & BasicCredentials,
+                #"Content-Type"  = "application/x-www-form-urlencoded"
             ],
-            Content = Text.ToBinary(
-                "grant_type=refresh_token&refresh_token=" & Uri.EscapeDataString(REFRESH_TOKEN)
-            )
+            Content = TokenBody
         ]
     ),
     TokenJson    = Json.Document(TokenResponse),
