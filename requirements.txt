@@ -1,0 +1,5 @@
+requests>=2.31.0
+pandas>=2.0.0
+pyarrow>=14.0.0
+azure-identity>=1.15.0
+azure-storage-file-datalake>=12.14.0
